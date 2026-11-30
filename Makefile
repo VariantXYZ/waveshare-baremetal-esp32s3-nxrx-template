@@ -85,11 +85,16 @@ AR      := $(SDK_TOOLS_DIR)/$(BUILD_TARGET)-ar
 OBJCOPY := $(SDK_TOOLS_DIR)/$(BUILD_TARGET)-objcopy
 OBJDUMP := $(SDK_TOOLS_DIR)/$(BUILD_TARGET)-objdump
 GDB     := $(SDK_TOOLS_DIR)/$(BUILD_TARGET)-gdb
-
 ESPTOOL := $(PYTHON) -m esptool
 
-CXXFLAGS    := $(CC_OPT_FLAGS) -std=c++20 -ffreestanding -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fno-stack-protector -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables
-ASFLAGS     := -ffreestanding
+SDK_COMPONENTS_INCLUDE_FLAGS := \
+	-I$(BASE_SDK_DIR)/esp-idf/components/esp_common/include \
+	-I$(BASE_SDK_DIR)/esp-idf/components/soc/include \
+	-I$(BASE_SDK_DIR)/esp-idf/components/soc/$(BUILD_PLATFORM)/register \
+	-I$(BASE_SDK_DIR)/esp-idf/components/soc/$(BUILD_PLATFORM)/include
+
+CXXFLAGS    := $(CC_OPT_FLAGS) $(SDK_COMPONENTS_INCLUDE_FLAGS) -I$(SRC_DIR) -std=c++20 -ffreestanding -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fno-stack-protector -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables
+ASFLAGS     := -ffreestanding $(SDK_COMPONENTS_INCLUDE_FLAGS) -I$(SRC_DIR)
 LDFLAGS     := $(LD_OPT_FLAGS) -Wl,-T,$(LDSCRIPT_DIR)/$(BUILD_PLATFORM).$(BUILD_VARIANT).ld -nostdlib -nostartfiles -nodefaultlibs -Wl,--gc-sections
 IMGFLAGS	:= --chip $(BUILD_PLATFORM) elf2image $(IMAGE_ARGS)
 
@@ -129,14 +134,14 @@ $(BUILD_DIR)/lib$(PROJECT_NAME)_%$(LIB_TYPE): $$(filter $(BUILD_DIR)/$$*.$$(pc)$
 # build/module.X depends on module/X.cpp, and optionally: X.hpp, module/include/*.hpp, common/*, and anything flagged under module_X_ADDITIONAL, module_ADDITIONAL
 .SECONDEXPANSION:
 $(BUILD_DIR)/%.cxx$(INT_TYPE): $(SRC_DIR)/$$(firstword $$(subst ., ,$$*))/$$(lastword $$(subst ., ,$$*))$(CXX_SOURCE_TYPE) $(wildcard $(SRC_DIR)/$$(firstword $$(subst ., ,$$*))/$$(lastword $$(subst ., ,$$*))$(CXX_HEADER_TYPE)) $$(wildcard $(SRC_DIR)/$$(firstword $$(subst ., ,$$*))/include/*$(CPP_HEADER_TYPE)) $(COMMON_SRC) $$($$(firstword $$(subst ., ,$$*))_ADDITIONAL) $$($$(firstword $$(subst ., ,$$*))_$$(lastword $$(subst ., ,$$*))_ADDITIONAL) | $$(patsubst $$(pc)/,$$(pc),$$(dir $$@))
-	$(CXX) $(CXXFLAGS) -I$(SRC_DIR) -o $@ -c $<
+	$(CXX) $(CXXFLAGS) -o $@ -c $<
 
 # Note that we can still rely on CPP headers in assembly files
 .SECONDEXPANSION:
 $(BUILD_DIR)/%.asm$(INT_TYPE): $(SRC_DIR)/$$(firstword $$(subst ., ,$$*))/$$(lastword $$(subst ., ,$$*))$(ASM_SOURCE_TYPE) $(wildcard $(SRC_DIR)/$$(firstword $$(subst ., ,$$*))/$$(lastword $$(subst ., ,$$*))$(CXX_HEADER_TYPE)) $$(wildcard $(SRC_DIR)/$$(firstword $$(subst ., ,$$*))/include/*$(CPP_HEADER_TYPE)) $(COMMON_SRC) $$($$(firstword $$(subst ., ,$$*))_ADDITIONAL) $$($$(firstword $$(subst ., ,$$*))_$$(lastword $$(subst ., ,$$*))_ADDITIONAL) | $$(patsubst $$(pc)/,$$(pc),$$(dir $$@))
-	$(AS) $(ASFLAGS) -I$(SRC_DIR) -o $@ -c $<
+	$(AS) $(ASFLAGS) -o $@ -c $<
 
-.PHONY: default clean flash
+.PHONY: default clean flash check-port
 .SECONDARY:
 
 default: $(BUILD_DIR)/$(DEFAULT_TARGET)$(IMG_TYPE)

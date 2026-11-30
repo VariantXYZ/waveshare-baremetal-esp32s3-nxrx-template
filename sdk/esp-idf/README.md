@@ -1,0 +1,1 @@
+From [esp-idf/](https://github.com/espressif/esp-idf/tree/051e4c4eb20346e043cdd47bc388fde75ff8af63/components/soc)

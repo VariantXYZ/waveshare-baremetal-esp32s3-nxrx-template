@@ -5,7 +5,7 @@ extern "C"
     extern std::uint32_t __bss_start;
     extern std::uint32_t __bss_end;
 
-    void              zero_bss();
+    void zero_bss();
 }
 
 extern "C" void zero_bss()

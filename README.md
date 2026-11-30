@@ -1,6 +1,6 @@
 # Baremetal ESP32S3 template for the WaveShare N8R8 board
 
-This repo just contains a mostly self-contained setup for building and flashing a baremetal application for the ESP32-S3, specifically targeting the WaveShare board (i.e., for specific GPIO examples). It takes the place of the second-stage bootloader.
+This repo just contains a mostly self-contained setup for building and flashing a baremetal application for the ESP32-S3, specifically targeting the WaveShare board (i.e., for specific GPIO examples). It takes the place of the second-stage bootloader. Most of the ESP-IDF SDK is overkill for baremetal work, so only a small subset of the headers are copied over, verified via the examples.
 
 It includes prebuilt toolchains from https://github.com/espressif/crosstool-NG/releases. If your host is missing, you can build it yourself and drop it in sdk/toolchains/
 
