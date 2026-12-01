@@ -3,8 +3,7 @@
 #include <soc/rtc_cntl_reg.h>
 #include <soc/soc.h>
 
-
-namespace utility
+namespace platform
 {
 
 [[noreturn]] inline void WaitForInterrupt() noexcept
@@ -29,4 +28,4 @@ inline void ServiceSuperWatchdogTimer() noexcept
     }
 }
 
-} // namespace utility
+} // namespace platform

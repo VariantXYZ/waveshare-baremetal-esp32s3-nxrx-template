@@ -1,18 +1,15 @@
 #include <cstdio>
 
-#include <common/utility.hpp>
+#include <common/platform.hpp>
 
-extern "C"
+extern "C" [[noreturn]] void main() noexcept
 {
-    extern "C" [[noreturn]] void main() noexcept
-    {
-        std::printf("Hello World!\n");
-        fflush(stdout);
+    std::printf("Hello World!\n");
+    std::fflush(stdout);
 
-        for (;;)
-        {
-            // Feed the watchdog timer
-            utility::ServiceSuperWatchdogTimer();
-        }
+    for (;;)
+    {
+        // Feed the watchdog timer
+        platform::ServiceSuperWatchdogTimer();
     }
 }
