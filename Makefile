@@ -3,7 +3,7 @@ export LC_CTYPE=C
 PROJECT_NAME	:= template
 BASE_DIR		:= .
 PYTHON			:= python3
-DEFAULT_TARGET 	:= uart
+DEFAULT_TARGET 	:= hello_world
 
 BUILD_TYPE 		:= Debug
 BUILD_PLATFORM	:= esp32s3
@@ -11,6 +11,14 @@ BUILD_VARIANT	:= n8r8
 BUILD_TARGET 	:= xtensa-$(BUILD_PLATFORM)-elf
 FLASH_ARGS		:= --chip $(BUILD_PLATFORM) --baud 460800
 IMAGE_ARGS		:= --flash-mode dio --flash-freq 40m --flash-size 8MB
+
+CXX_SOURCE_TYPE := .cpp
+CXX_HEADER_TYPE := .hpp
+ASM_SOURCE_TYPE := .S
+INT_TYPE := .o
+LIB_TYPE := .a
+EXE_TYPE := .elf
+IMG_TYPE := .bin
 
 ifeq ($(OS),Windows_NT)
 	HOST_OS_TARGET := w64-mingw32
@@ -75,6 +83,14 @@ ifeq (,$(wildcard $(BASE_SDK_DIR)/toolchain/$(HOST_ARCH_TARGET)-$(HOST_OS_TARGET
 	$(error $(BUILD_TARGET) toolchain for $(HOST_OS_TARGET)-$(HOST_ARCH_TARGET) doesn't exist)
 endif
 
+MODULES := core runtime
+
+COMMON_SRC := $(wildcard $(COMMON_SRC_DIR)/*)
+CXX_OBJECTS := $(foreach MODULE,$(MODULES),$(addprefix $(MODULE)., $(addsuffix .cxx$(INT_TYPE), $(notdir $(basename $(wildcard $(SRC_DIR)/$(MODULE)/*$(CXX_SOURCE_TYPE)))))))
+ASM_OBJECTS := $(foreach MODULE,$(MODULES),$(addprefix $(MODULE)., $(addsuffix .asm$(INT_TYPE), $(notdir $(basename $(wildcard $(SRC_DIR)/$(MODULE)/*$(ASM_SOURCE_TYPE)))))))
+OBJECTS 	:= $(foreach OBJECT,$(CXX_OBJECTS) $(ASM_OBJECTS),$(addprefix $(BUILD_DIR)/,$(OBJECT)))
+LIBRARIES 	:= $(foreach MODULE,$(MODULES),$(addsuffix $(LIB_TYPE),$(addprefix $(BUILD_DIR)/lib$(PROJECT_NAME)_,$(MODULE))))
+
 SDK_TOOLS_DIR := $(BASE_SDK_DIR)/toolchain/$(HOST_ARCH_TARGET)-$(HOST_OS_TARGET)/bin
 
 CC      := $(SDK_TOOLS_DIR)/$(BUILD_TARGET)-gcc
@@ -93,27 +109,10 @@ SDK_COMPONENTS_INCLUDE_FLAGS := \
 	-I$(BASE_SDK_DIR)/esp-idf/components/soc/$(BUILD_PLATFORM)/register \
 	-I$(BASE_SDK_DIR)/esp-idf/components/soc/$(BUILD_PLATFORM)/include
 
-CXXFLAGS    := $(CC_OPT_FLAGS) $(SDK_COMPONENTS_INCLUDE_FLAGS) -I$(SRC_DIR) -std=c++20 -ffreestanding -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fno-stack-protector -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables
+CXXFLAGS    := $(CC_OPT_FLAGS) $(SDK_COMPONENTS_INCLUDE_FLAGS) -I$(SRC_DIR) -DPLATFORM_$(call TOUPPER,$(BUILD_PLATFORM)) -DCONFIG_IDF_TARGET_$(call TOUPPER,$(BUILD_PLATFORM)) --specs=nano.specs -std=c++20 -ffreestanding -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fno-stack-protector -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables -Werror -Wall
 ASFLAGS     := -ffreestanding $(SDK_COMPONENTS_INCLUDE_FLAGS) -I$(SRC_DIR)
-LDFLAGS     := $(LD_OPT_FLAGS) -Wl,-T,$(LDSCRIPT_DIR)/$(BUILD_PLATFORM).$(BUILD_VARIANT).ld -nostdlib -nostartfiles -nodefaultlibs -Wl,--gc-sections
+LDFLAGS     := $(CXXFLAGS) $(LD_OPT_FLAGS) -Wl,-T,$(LDSCRIPT_DIR)/$(BUILD_PLATFORM).$(BUILD_VARIANT).ld -Wl,--gc-sections -nostdlib -Wl,--start-group -lc_nano -lgcc $(LIBRARIES) -lnosys -Wl,--end-group
 IMGFLAGS	:= --chip $(BUILD_PLATFORM) elf2image $(IMAGE_ARGS)
-
-MODULES := core
-
-CXX_SOURCE_TYPE := .cpp
-CXX_HEADER_TYPE := .hpp
-ASM_SOURCE_TYPE := .S
-INT_TYPE := .o
-LIB_TYPE := .a
-EXE_TYPE := .elf
-IMG_TYPE := .bin
-
-COMMON_SRC := $(wildcard $(COMMON_SRC_DIR)/*)
-
-CXX_OBJECTS := $(foreach MODULE,$(MODULES),$(addprefix $(MODULE)., $(addsuffix .cxx$(INT_TYPE), $(notdir $(basename $(wildcard $(SRC_DIR)/$(MODULE)/*$(CXX_SOURCE_TYPE)))))))
-ASM_OBJECTS := $(foreach MODULE,$(MODULES),$(addprefix $(MODULE)., $(addsuffix .asm$(INT_TYPE), $(notdir $(basename $(wildcard $(SRC_DIR)/$(MODULE)/*$(ASM_SOURCE_TYPE)))))))
-OBJECTS 	:= $(foreach OBJECT,$(CXX_OBJECTS) $(ASM_OBJECTS),$(addprefix $(BUILD_DIR)/,$(OBJECT)))
-LIBRARIES 	:= $(foreach MODULE,$(MODULES),$(addsuffix $(LIB_TYPE),$(addprefix $(BUILD_DIR)/lib$(PROJECT_NAME)_,$(MODULE))))
 
 # Generate flashable image
 $(BUILD_DIR)/%$(IMG_TYPE): $(BUILD_DIR)/%$(EXE_TYPE) | $(BUILD_DIR)
@@ -123,7 +122,7 @@ $(BUILD_DIR)/%$(IMG_TYPE): $(BUILD_DIR)/%$(EXE_TYPE) | $(BUILD_DIR)
 # Dependency is the same named object and all libraries
 .SECONDEXPANSION:
 $(BUILD_DIR)/%$(EXE_TYPE): $(BUILD_DIR)/$$(firstword $$(subst /, ,$$*)).main.cxx$(INT_TYPE) $(LIBRARIES) | $$(patsubst $$(pc)/,$$(pc),$$(dir $$@))
-	$(LD) $(LDFLAGS) -Wl,-Map,$(BUILD_DIR)/$*.map -o $@ $^
+	$(LD) $< $(LDFLAGS) -Wl,-Map,$(BUILD_DIR)/$*.map -o $@
 
 .SECONDEXPANSION:
 $(BUILD_DIR)/lib$(PROJECT_NAME)_%$(LIB_TYPE): $$(filter $(BUILD_DIR)/$$*.$$(pc)$(INT_TYPE),$(OBJECTS)) | $(BUILD_DIR)
@@ -148,7 +147,7 @@ default: $(BUILD_DIR)/$(DEFAULT_TARGET)$(IMG_TYPE)
 clean:
 	rm -rf $(BASE_BUILD_DIR)
 
-# PORT=COMxx TARGET={name of target, e.g. uart}
+# PORT=COMxx TARGET={name of target, e.g. hello_world}
 TARGET := $(DEFAULT_TARGET)
 flash: $(BUILD_DIR)/$(TARGET)$(IMG_TYPE) check-port
 	$(ESPTOOL) --port $(PORT) $(FLASH_ARGS) write-flash 0 $<

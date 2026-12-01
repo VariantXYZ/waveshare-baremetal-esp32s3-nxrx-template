@@ -10,8 +10,8 @@
 .type   _start, @function
 _start:
   l32r  a1, .Lstack_top
-  call8 zero_bss
-  call8 firmware_main
+  call8 _init_setup
+  call8 main
 1:
   j       1b
 .size _start, . - _start

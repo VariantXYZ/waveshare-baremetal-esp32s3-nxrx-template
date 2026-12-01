@@ -1,4 +1,5 @@
 ENTRY(_start)
+STACK_SIZE = 0x1000;
 
 MEMORY
 {
@@ -45,11 +46,20 @@ SECTIONS
         __bss_end = .;
     } > DRAM
 
+    /* Use whatever is left after static + stack allocations for the heap */
+    __heap_start = ALIGN(__bss_end, 16);
+    _stack_bottom = ORIGIN(DRAM) + LENGTH(DRAM) - STACK_SIZE;
+    __heap_end = _stack_bottom;
+
+    /* Expose symbols for sbrk */
+    end = __heap_start;
+    _end = __heap_start;
+
     .stack (NOLOAD) :
     {
         . = ALIGN(16);
         _stack_bottom = .;
-        . += 0x1000;
+        . += STACK_SIZE;
         _stack_top = .;
     } > DRAM
 
@@ -61,3 +71,5 @@ SECTIONS
         *(.xtensa.info)
     }
 }
+
+ASSERT(__heap_start <= __heap_end, "Not enough space for DRAM");

@@ -6,6 +6,8 @@ It includes prebuilt toolchains from https://github.com/espressif/crosstool-NG/r
 
 This does still rely on esptools for flashing and device setup. Make sure to verify the backup/restore feature before doing anything.
 
+Note the setup simply zeroes out bss and then disables the Timer Group 0 watchdog and RTC watchdogs, and then expects the application to just feed the super watchdog when needed.
+
 ## Prerequisites
 
 ```
@@ -14,10 +16,10 @@ python3 -m pip install -r requirements.txt
 
 ## Examples
 
-### UART
+### Hello World (UART)
 
 ```
-make flash PORT=/dev/ttyS5 TARGET=uart
+make flash PORT=/dev/ttyS5 TARGET=hello_world
 ```
 
 ## Device Notes
