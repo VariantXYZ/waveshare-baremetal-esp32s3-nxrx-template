@@ -1,0 +1,4 @@
+# It's a cross-compiler, so all headers should be fine
+CompileFlags:
+  Add:
+    - -isystemsdk/toolchain/aarch64-apple-darwin/xtensa-esp-elf/include
